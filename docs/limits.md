@@ -13,6 +13,15 @@
 - **Heavy spin 3/2 and spin 2 particles** are hypothetical and not part of any total. With such a spin 2 particle, a hole at rest is unstable for mu < 0.876.
 - The hole itself follows classical gravity. Nothing here is valid near the Planck mass.
 
+## What the software does not do
+
+- **C++ covers holes at rest only**, for spin 0 and ½ with mass and spin 1 and 2 without. Everything else (rotation, W and Z, spin 3/2, heavy spin 2, charge) exists
+  in Python only, where numba compiles the main loops. There is no physical reason for this, it was just written first.
+- **`spectrum` gives only what the hole itself emits.** Photons from decays have their own functions in `decays.py` and `hadrons.py`.
+- **`transmission` refuses a charged W around a rotating hole**, because only an approximation exists: `charged_w.turning`.
+- There are no functions for limits on the number of black holes in the universe, and no detailed comparison with BlackHawk.
+- The package is not on PyPI. It is installed from GitHub.
+
 ## Numbers
 
 - **Spin 1 with mass, fast rotation:** for x > 1.1 and small ell (up to 8 for heavy particles) the separation number can be wrong. The hole hardly emits these waves,
