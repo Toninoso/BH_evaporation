@@ -95,9 +95,17 @@ def alpha_realistic(M, rule="all", switch=0.2):
     return np.where(temperature(M) > switch, alpha(M, rule), alpha(M, rule, COOL_PARTICLES))
 
 
-def lifetimes(alpha_of_M, largest=1e14, smallest=1.0, panels=4000):
-    """Masses in kg and the lifetimes in seconds of holes that start with them, (5851)."""
+def lifetimes(alpha_of_M, largest=1e14, smallest=1.0, panels=4000, jumps=(0.2,)):
+    """Masses in kg and the lifetimes in seconds of holes that start with them, (5851).
+
+    jumps : temperatures kT in GeV where alpha_of_M jumps. The integral is split there: the nearest mass of the grid is moved to the jump.
+            The default is the switch of `alpha_realistic`, and it does no harm to an alpha without a jump.
+    """
     edge = np.linspace(np.log(smallest), np.log(largest), panels + 1)
+    for kT in jumps:
+        place = np.log(temperature(1.0)/kT)
+        if panels > 1 and edge[0] < place < edge[-1]:
+            edge[1 + np.argmin(abs(edge[1:-1] - place))] = place
     t, w = np.polynomial.legendre.leggauss(4)
     half = np.diff(edge)[:, None]/2
     M = np.exp(edge[:-1, None] + half*(1 + t))

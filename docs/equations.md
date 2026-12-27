@@ -357,6 +357,8 @@ Equation (5848) gives the time a hole needs to shrink from its first mass $M_0$ 
 \tag{5851}
 ```
 
+Where $\alpha$ jumps, as in (5852) below, the integral is split at the jump.
+
 ### Pions instead of quarks
 
 Free quarks and gluons are wrong for cool holes. So `alpha_realistic` uses a simple combined list:

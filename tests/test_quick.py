@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 import BH_evaporation as bh
-from BH_evaporation import evaporation, fast, kerr, kerr_life, native, physical, sums
+from BH_evaporation import evaporation, fast, kerr, kerr_life, kerr_mass, kerr_proca, native, physical, selftest, sums
 
 DATA = Path(bh.__file__).parent / "data"
 
@@ -95,3 +95,27 @@ def test_life():
     at_rest = evaporation.lifetimes(evaporation.alpha_realistic, M)[1][-1]
     assert kerr_life.life(M, 0.001)[2][-1] == pytest.approx(at_rest, rel=2e-3)
     assert 0.5*at_rest < kerr_life.life(M, 0.9)[2][-1] < 0.65*at_rest
+
+
+def test_lifetime_with_a_jump():
+    """alpha = 1e-4 below the mass of the jump and 3e-4 above it: the integral is known exactly."""
+    middle = physical.temperature(1.0)/0.2
+    for largest in (middle*0.999, middle*1.001, middle*1.01, 1e12):
+        M, tau = evaporation.lifetimes(lambda M: np.where(M < middle, 1e-4, 3e-4), largest)
+        low = np.minimum(M, middle)
+        exact = ((low**3 - 1)/1e-4 + (M**3 - low**3)/3e-4)/3/evaporation.RATE
+        assert len(M) == 4001 and np.all(np.diff(M) > 0)
+        assert tau[100:] == pytest.approx(exact[100:], rel=1e-9)
+
+
+def test_selftest_notices_nan(monkeypatch):
+    """A solver that returns only nan must not pass the self-test."""
+    nothing = lambda *a, **k: (np.nan, np.nan)
+    monkeypatch.setattr(kerr_mass, "losses", nothing)
+    monkeypatch.setattr(kerr_proca, "losses", nothing)
+    monkeypatch.setattr(kerr, "losses", nothing)
+    monkeypatch.setattr(kerr_proca, "transmission", lambda kind, x, *a: np.full(np.shape(x), np.nan))
+    monkeypatch.setattr(fast, "transmission", lambda spin, x, *a, **k: fast.Result(*[np.full(np.shape(x), np.nan)]*5))
+    found = [selftest._worst([0.0, np.nan, 1.0]), selftest._table_error(), selftest._proca_table_error(), selftest._amplification_error(),
+             selftest._losses_error(selftest._read("kerr_losses.csv")), selftest._fast_error(selftest._read("reference_random.csv")[:20])]
+    assert np.isnan(found).all()

@@ -1,6 +1,6 @@
 """Compare both solvers with the stored values.
 
-Run with   python -m greybody.selftest   (about two to five minutes).
+Run with   python -m BH_evaporation.selftest   (about two to five minutes).
 """
 import csv
 import time
@@ -23,6 +23,11 @@ def _read(name):
         return list(csv.DictReader(f))
 
 
+def _worst(errors):
+    """The largest error. Unlike max() of Python, a nan among them always gives nan, and then the check fails."""
+    return float(np.max([float(e) for e in errors]))
+
+
 def _fast_error(rows):
     worst = 0.0
     for spin in sorted({float(r.get("spin", 0)) for r in rows}):
@@ -31,7 +36,7 @@ def _fast_error(rows):
                             for k in ("x", "mu", "ell", "sign"))
         exact = np.array([float(r["Gamma"]) for r in part])
         got = fast.transmission(spin, x, mu, ell, sign.astype(int), fallback=False).Gamma
-        worst = max(worst, float(np.max(abs(got/exact - 1))))     # nan fails below
+        worst = _worst([worst, np.max(abs(got/exact - 1))])
     return worst
 
 
@@ -49,7 +54,7 @@ def _integral_error():
 
 def _curve_error():
     """The curves p_s(z) of evaporation.py against direct integration."""
-    return max(abs(float(evaporation.state_power(s, z))/(power(s, z/(4*np.pi))/4) - 1)
+    return _worst(abs(float(evaporation.state_power(s, z))/(power(s, z/(4*np.pi))/4) - 1)
                for s in (0, 0.5) for z in (0.7, 3.3, 11.0, 29.0))
 
 
@@ -87,13 +92,13 @@ def _table_error():
         for want in (1, 8):
             r = min(part, key=lambda r: abs(float(r["z"]) - want))
             new = kerr_mass.losses(s, float(r["z"])/(4*np.pi), turn)
-            worst = max(worst, abs(new[0]/float(r["f"]) - 1), abs(new[1]/float(r["g"]) - 1))
+            worst = _worst([worst, abs(new[0]/float(r["f"]) - 1), abs(new[1]/float(r["g"]) - 1)])
     return worst
 
 
 def _life_error():
     """Lives without rotation from the table against evaporation.py."""
-    return max(abs(kerr_life.life(M, 0.001, rule)[2][-1]
+    return _worst(abs(kerr_life.life(M, 0.001, rule)[2][-1]
                    / evaporation.lifetimes(lambda q: evaporation.alpha_realistic(q, name), M)[1][-1] - 1)
                for M in (5e11, 1e10) for rule, name in (("exact", "exact"), ("cut", "v3")))
 
@@ -113,7 +118,7 @@ def _amplification_error():
     for half, even, odd in ((0.1, 4.4, 3.7), (0.25, 5.7, 2.1), (0.4, 6.4, 0.5)):
         x = np.linspace(2*half*1.0001, kerr.rotation(0.99)*0.9999, 600)
         for kind, known in ((1, even), (0, odd)):
-            worst = max(worst, abs(-100*kerr_proca.transmission(kind, x, 2*half, 0.99, 1, 1).min() - known))
+            worst = _worst([worst, abs(-100*kerr_proca.transmission(kind, x, 2*half, 0.99, 1, 1).min() - known)])
     return worst
 
 
@@ -125,13 +130,13 @@ def _proca_table_error():
     for want in (1, 8):
         r = min((r for r in rows if float(r["spin_a"]) == turn), key=lambda r: abs(float(r["z"]) - want))
         new = kerr_proca.losses(float(r["z"])/(4*np.pi), turn)
-        worst = max(worst, abs(new[0]/float(r["f"]) - 1), abs(new[1]/float(r["g"]) - 1))
+        worst = _worst([worst, abs(new[0]/float(r["f"]) - 1), abs(new[1]/float(r["g"]) - 1)])
     return worst
 
 
 def _full_life_error():
     """Lives without rotation, W, Z and the gluon included, from the tables against evaporation.py."""
-    return max(abs(kerr_life.life(M, 0.001, rule)[2][-1]
+    return _worst(abs(kerr_life.life(M, 0.001, rule)[2][-1]
                    / evaporation.lifetimes(lambda q: evaporation.alpha_realistic(q, rule), M)[1][-1] - 1)
                for M in (1e9, 1e7) for rule in ("full", "all"))
 
@@ -149,14 +154,14 @@ def _photon_errors():
     soft = 1e-9*decays.muon_at_rest(1e-9)/(decays.ALPHA/np.pi*(np.log(1/decays.R) - 17/6))
     known = ((0.5, 0.1, 0.05, decays.ELECTRON, 2.599602e-1), (0.5, 0.3, 0.1, decays.MUON, 1.681433e-2),
              (0, 0.5, 0.2, decays.CHARGED_PION, 7.460886e-3))      # from Dirac matrices
-    charge = max(abs(decays.sudden_charge(s, E, w, mass)/v - 1) for s, E, w, mass, v in known)
+    charge = _worst(abs(decays.sudden_charge(s, E, w, mass)/v - 1) for s, E, w, mass, v in known)
     stored, worst, hot = hadrons.table(), 0.0, temperature(1.0)/3.0
     for name in ("up", "gluon"):                           # energy of the photons against PYTHIA's share
         i, mass = list(hadrons.CODES).index(name), evaporation.PARTICLES[name][2]
         x, w = decays._gauss(np.log([mass*(1 + 1e-9)]), np.log([mass + 132.0]), 16, 0.1)
         E = np.exp(x[0])
         want = np.sum(w[0]*E*E*hadrons.emitted(name, hot, E)*np.interp(x[0], np.log(stored["energies"]), stored["in_photons"][i]))
-        worst = max(worst, abs(np.sum(hadrons.WIDTH*hadrons.MIDDLE*hadrons.fold(name, hot)[0])/want - 1))
+        worst = _worst([worst, abs(np.sum(hadrons.WIDTH*hadrons.MIDDLE*hadrons.fold(name, hot)[0])/want - 1)])
     checks = [("photons, exact maximum", abs(top/(2*k0(m/0.1)) - 1), 1e-10),
               ("photons, two for each pion", abs(number/totals(0, M, m)[0]/2 - 1), 1e-8),
               ("photons, soft limit of the muon", abs(soft - 1), 1e-6),
@@ -242,7 +247,7 @@ def _charged_w_errors():
 def _losses_error(rows):
     """Losses of rotating holes against the stored values, for moderate rotation."""
     rows = [r for r in rows if 0.1 < float(r["spin_a"]) < 0.6]
-    return max(abs(kerr.losses(float(r["spin"]), float(r["spin_a"]))[k]/float(r[name]) - 1)
+    return _worst(abs(kerr.losses(float(r["spin"]), float(r["spin_a"]))[k]/float(r[name]) - 1)
                for r in rows for k, name in enumerate("fg"))
 
 
@@ -254,7 +259,7 @@ def _precise_error(rows, digits):
         got = precise.transmission(float(r.get("spin", 0)), x, mu, float(r["ell"]),
                                    int(r.get("sign", 1)), digits=digits, check=False)
         old, ctx.prec = ctx.prec, 400
-        worst = max(worst, float(abs(got.Gamma/arb(r["Gamma"]) - 1).mid()))
+        worst = _worst([worst, abs(got.Gamma/arb(r["Gamma"]) - 1).mid()])
         ctx.prec = old
     return worst
 
@@ -277,14 +282,14 @@ def run():
         (f"fast, {len(new)} random values", _fast_error(new), LIMIT_FAST),
         ("precise, 12 scalar values", _precise_error(old[::27], 40), 1e-38),
         ("precise, 28 random values", _precise_error(new[::103], 18), LIMIT_PRECISE),
-        ("massless power, four spins", max(
+        ("massless power, four spins", _worst(
             abs(power(s)/4/p - 1) for s, p in
             ((0, 7.438686938e-5), (0.5, 4.091652712e-5), (1, 1.681927393e-5), (2, 1.918369962e-6))),
          1e-9),
         ("energy integral, 60 or 100 points", _integral_error(), 1e-10),
         ("rotating, 84 random values", rotating, LIMIT_FAST),
         ("rotating, precise, 7 values", rotating_precise, 1e-14),
-        ("rotating, power at rest", max(
+        ("rotating, power at rest", _worst(
             abs(kerr.losses(s, 0.0)[0]/p - 1) for s, p in
             ((0, 7.438686938e-5), (0.5, 4.091652712e-5), (1, 1.681927393e-5), (2, 1.918369962e-6))), 1e-8),
         ("rotating, stored losses", _losses_error(_read("kerr_losses.csv")), LIMIT_FAST),
@@ -308,7 +313,7 @@ def run():
                ("lives, all with mass, no rotation", _full_life_error(), 2e-3), ("lives from the table, no rotation", _life_error(), 2e-3)]
     good = True
     for name, value, limit in checks:
-        ok = value <= limit
+        ok = value <= limit                                # False for nan
         good &= ok
         print(f"  {'pass' if ok else 'FAIL'}  {name:34s} worst {value:.1e}   limit {limit:.0e}")
     print(f"  {'All passed' if good else 'SOMETHING FAILED'} in {time.perf_counter() - clock:.1f} s")

@@ -23,10 +23,10 @@ inline double wave_sum(double spin, double x, double mu, double& error) {
         for (int sign = 1; sign >= (spin == 0.5 ? -1 : 1); sign -= 2) {
             const Result r = transmission(spin, x, mu, ell, sign);
             term += (spin == 0.5 ? ell + 0.5 : 2*ell + 1)*r.Gamma;
-            estimate = std::max(estimate, r.error);
+            estimate = larger(estimate, r.error);
         }
         total += term;
-        if (!(term <= 1e-12*total)) error = std::max(error, estimate);
+        if (!(term <= 1e-12*total)) error = larger(error, estimate);
         else if (ell > 3*x + spin + 1) return total;      // past the barrier the terms only fall
         if (std::isnan(total)) return total;
     }

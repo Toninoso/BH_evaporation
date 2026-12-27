@@ -47,7 +47,7 @@ int main(int argc, char** argv) try {
         for (const Wave& w : waves) {
             const auto r = greybody::transmission(w.spin, w.x, w.mu, w.ell, w.sign);
             const double error = std::abs(r.Gamma/w.exact - 1);
-            if (!(error <= worst)) worst = error;                          // also keeps a nan
+            worst = greybody::larger(worst, error);                       // keeps a nan
             low += error > r.error;
             doubtful += !(r.error <= 1e-8);
         }

@@ -69,6 +69,8 @@ The second argument of `alpha` is the rule for the mass. The default `"all"` sol
 The others use a shortcut (massless waves, cut off at E = m c^2) and are there for comparisons: `"full"` for the gluon only (at most 0.3% of
 the gluons above kT = 0.2 GeV), `"exact"` for W and Z too, `"v3"` and `"v1"` for all particles, as in BlackHawk 3.0 and 1.0.
 
+`lifetimes` splits its integral at kT = 0.2 GeV, where `alpha_realistic` changes the list of particles. For an alpha that jumps elsewhere give `jumps=(kT, ...)` in GeV.
+
 The first call takes longest. With a C++ compiler it needs seconds, without one up to a few minutes.
 
 ## Rotating holes

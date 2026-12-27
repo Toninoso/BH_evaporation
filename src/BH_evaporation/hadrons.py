@@ -64,7 +64,7 @@ def simulate(job):
                     photons.append(e)
                 elif kind == 13:
                     muons.append(e)
-        worst = max(worst, abs(total/(2*energy) - 1))
+        worst = float(np.maximum(worst, abs(total/(2*energy) - 1)))
     return np.histogram(photons, EDGES)[0], np.histogram(muons, EDGES)[0], good, sum(photons)/(2*energy*max(good, 1)), worst
 
 

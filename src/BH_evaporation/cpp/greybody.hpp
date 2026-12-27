@@ -24,6 +24,9 @@ struct Result {
     int steps;
 };
 
+// The larger one. Unlike std::max, a nan always gives nan.
+inline double larger(double a, double b) { return std::isnan(a) || a >= b ? a : b; }
+
 namespace detail {
 
 constexpr int ORDER = 32;       // order of the Taylor series
