@@ -159,7 +159,7 @@ Some modes repeat the approximations of [BlackHawk](https://blackhawk.hepforge.o
 ## How it was made
 
 The project was directed by its author, who ran and checked every step in notebooks. It began with six notebooks made with ChatGPT, an AI model by OpenAI,
-which laid the groundwork. Their 324 precise values for spin 0 with mass are still part of the self-test. The solvers in this package, the derivations marked
+which laid the groundwork. Their 324 precise values for spin 0 are still part of the self-test. The solvers in this package, the derivations marked
 "my own" in the list of equations, and the texts came later and were written by Claude, an AI model by Anthropic. The package has not been reviewed by a physicist or published in a journal. Please report mistakes as an issue.
 
 ## Licence
