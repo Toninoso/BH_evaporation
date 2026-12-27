@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "BH_evaporation"
+description = "Hawking radiation of rotating and non-rotating black holes: greybody factors for spin 0 to 2 with mass and charge, emission rates and lifetimes"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dynamic = ["version"]
+dependencies = ["numpy>=2", "scipy>=1.13", "numba>=0.61", "python-flint>=0.7"]
+keywords = ["black hole", "Hawking radiation", "greybody factor", "Teukolsky equation", "Kerr"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+test = ["pytest"]
+pythia = ["pythia8mc"]          # only to make new PYTHIA tables
+
+[tool.setuptools.dynamic]
+version = {attr = "BH_evaporation.version.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+BH_evaporation = ["data/*", "cpp/*"]
