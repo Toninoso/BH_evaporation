@@ -129,3 +129,6 @@ def test_too_hot_for_the_photon_table():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         hadrons.jet_photons(physical.temperature(1.0)/20, ("up",))
+    for kT in (0.2, 1, 5, 20):
+        assert hadrons.lost_share(physical.temperature(1.0)/kT) == 0
+    assert hadrons.lost_share(1e7) == pytest.approx(0.99834, rel=1e-4)

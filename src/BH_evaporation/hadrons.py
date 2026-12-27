@@ -169,6 +169,8 @@ def lost_share(M):
     """Share of the power in light quarks that they carry above the last energy of the table (1000 GeV). Their photons are missing."""
     from .physical import temperature
     from .sums import power
+    if ENERGIES[-1] > 45*temperature(M):                   # less than e^-45; the waves themselves can't be solved so far out
+        return 0.0
     return float(power(0.5, 0.0, ENERGIES[-1]/temperature(M)/(4*np.pi))/power(0.5))
 
 
