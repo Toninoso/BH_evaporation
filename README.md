@@ -1,5 +1,8 @@
 # BH_evaporation
 
+[![tests](https://github.com/Toninoso/BH_evaporation/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Toninoso/BH_evaporation/actions/workflows/tests.yml)
+Tested automatically on Windows, Linux and Mac with Python 3.11 and 3.13: [what is tested](#tests).
+
 Black holes emit particles (Hawking radiation). This Python package calculates how much: for holes with and without rotation, and for particles
 of spin 0, ½, 1, 3/2 and 2, with their mass and, for spin 0 to 1, their electric charge. It solves the wave equation for every wave instead of reading a table.
 
@@ -130,7 +133,12 @@ Against published results:
 - arXiv:1304.6725: equations for spin 2 with mass at rest, derived in a different way, 2e-6 or better
 - arXiv:2407.09724: typical charge of a hole, 3.44 and 2.42
 
-`python -m BH_evaporation.selftest` repeats the numerical tests on your computer in a few minutes.
+### Tests
+
+After changes to the code, GitHub runs 35 quick tests and the first example on Windows, Linux and Mac, each with Python 3.11 and 3.13. With Python 3.13 it also
+runs the full self-test, which compares every solver with stored precise values. The badge at the top shows the last result, and a click on it leads to all runs.
+
+`python -m BH_evaporation.selftest` runs the same self-test on your computer in a few minutes.
 **[What is left out, and what is uncertain](docs/limits.md)** is worth reading before you use the numbers for anything serious.
 
 ## Where the equations come from
