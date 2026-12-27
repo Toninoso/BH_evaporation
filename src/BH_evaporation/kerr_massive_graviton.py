@@ -3,6 +3,7 @@
 Units as in kerr.py: r_s = 1, x = r_s E/(hbar c), mu = r_s m c/hbar, a = a_*/2.
 For every whole number m the waves are numbered 0, 1, 2, ... in the order of falling nu, (6000). Near a_* = 0 that is the order of ell:
 ell = 0 has one wave, ell = 1 has three, every other ell has five.
+Without rotation all waves of one ell have the same nu, and they are numbered in the order of rising U.
 Tested for mu >= 0.025; for smaller masses digits are lost in the coefficients of A.
 """
 from functools import lru_cache
@@ -57,7 +58,7 @@ def separations(x, mu, spin_a, m, count):
     v = np.concatenate(list(_pool.map(lambda part: np.linalg.eigh(part)[1], np.array_split(mixed, min(len(x), 4)))))
     v = v[:, :, :count + 8]                                # the others are not needed
     u, nu = (np.sum(v*(M@v), 1) for M in (first, second))
-    order = np.argsort(-nu, 1)[:, :count]
+    order = np.lexsort((u, -np.round(nu, 9)), 1)[:, :count]     # equal nu (no rotation): by rising u, so that the numbers are the same on every computer
     return np.take_along_axis(u, order, 1), np.take_along_axis(nu, order, 1)
 
 

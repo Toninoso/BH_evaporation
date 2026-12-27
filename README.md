@@ -23,7 +23,7 @@ On Windows, `py` may be the right word instead of `python`. In Ubuntu or WSL2, m
 python3 -m venv bh && source bh/bin/activate
 ```
 
-A C++ compiler is not needed. If `g++` is there, sums over many waves run faster.
+A C++ compiler is not needed, but it helps: see [With a C++ compiler](#with-a-c-compiler).
 
 The first call of every solver takes some seconds up to a minute, because it is compiled for your computer. After that it is fast.
 
@@ -44,6 +44,46 @@ mass, turn, seconds = kerr_life.life(1e10, 0.9)                          # follo
 ```
 
 [examples/first_example.py](examples/first_example.py) prints a small table and draws the spectra of three particles.
+
+## With a C++ compiler
+
+The solver for holes at rest also exists in C++. With it, the total power and the lifetimes (`evaporation.alpha`, `evaporation.lifetimes`) are calculated about
+three to four times faster. The results are the same. Rotating holes always use the Python version, which is compiled by numba.
+
+**From Python you only need to install the compiler.** In Ubuntu or WSL2:
+
+```
+sudo apt install g++
+```
+
+The package finds `g++` by itself, compiles the C++ part at the first use (some seconds) and keeps it in your cache folder. On a Mac it uses `clang++`
+(`xcode-select --install`), on Windows without WSL2 a `g++` from MinGW-w64 if it is on the PATH. To see whether it is used:
+
+```
+python -c "from BH_evaporation import native; print(native.available())"
+```
+
+**In your own C++ program** you can use the solver without Python. It is a header that needs no other library. Get the repository and write `my_program.cpp`:
+
+```
+git clone https://github.com/Toninoso/BH_evaporation
+```
+
+```cpp
+#include "emission.hpp"
+#include <cstdio>
+
+int main() {
+    auto r = greybody::transmission(0.5, 0.5, 0.3, 0.5, +1);   // spin, x, mu, j, sign
+    if (r.error < 1e-8) std::printf("%.6f\n", r.Gamma);        // 0.680820
+}
+```
+
+```
+g++ -std=c++17 -O3 -fcx-limited-range -I BH_evaporation/src/BH_evaporation/cpp my_program.cpp -o my_program && ./my_program
+```
+
+The [manual](docs/manual.md#c) says more about the C++ functions.
 
 ## The two main functions
 
