@@ -150,7 +150,8 @@ decays.sudden_charge(0.5, 0.3, 0.1, decays.MUON)       # radiation of a suddenly
 - **Between 0.2 and 2 GeV nobody knows.** Quarks and pions differ by a factor of about 10 at kT = 0.3 GeV. Calculate both.
 
 `data/pythia_photons.npz` holds 10,000 pairs for each of 11 particles at up to 16 energies from 1 to 1000 GeV. Below 1 GeV the shape is a guess.
-Holes hotter than kT = 20 GeV emit particles above 1000 GeV, which are left out. Holes at rest only.
+Particles above 1000 GeV are left out. They carry 0.0005% of the power in quarks at kT = 50 GeV, 1.7% at 100 GeV, 43% at 200 GeV and 99.8% at 1057 GeV
+(a hole of 1e7 kg). So `hot_photons` is not for holes hotter than about 75 GeV, and it gives a warning there. Holes at rest only.
 The formula for created charges ignores curved space. A calculation of 2024 for cooler holes found errors up to 11% for soft photons.
 
 ## Spin 3/2, spin 2 with mass, the gluon and electric charge

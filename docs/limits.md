@@ -9,7 +9,7 @@
   (5852) is a convention. For photons, the two possible descriptions differ by a factor of about 10 at kT = 0.3 GeV.
 - **The mass of the gluon** (0.2 GeV) is a model, not a measured mass.
 - **Photons that come from decays** (`decays.py`, `hadrons.py`) are for holes at rest only. The PYTHIA tables start at 1 GeV, below that the shape is a guess, and end
-  at 1000 GeV. The gluon in `hadrons.py` still uses massless waves, cut off at its mass. Radiation of suddenly created charges ignores curved space.
+  at 1000 GeV, so holes hotter than about kT = 75 GeV get too few photons (with a warning). The gluon in `hadrons.py` still uses massless waves, cut off at its mass. Radiation of suddenly created charges ignores curved space.
 - **Heavy spin 3/2 and spin 2 particles** are hypothetical and not part of any total. With such a spin 2 particle, a hole at rest is unstable for mu < 0.876.
 - The hole itself follows classical gravity. Nothing here is valid near the Planck mass.
 

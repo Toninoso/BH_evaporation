@@ -135,7 +135,7 @@ Against published results:
 
 ### Tests
 
-After changes to the code, GitHub runs 37 quick tests and the first example on Windows, Linux and Mac, each with Python 3.11 and 3.13. With Python 3.13 it also
+After changes to the code, GitHub runs 38 quick tests and the first example on Windows, Linux and Mac, each with Python 3.11 and 3.13. With Python 3.13 it also
 runs the full self-test, which compares every solver with stored precise values. The badge at the top shows the last result, and a click on it leads to all runs.
 
 `python -m BH_evaporation.selftest` runs the same self-test on your computer in a few minutes.

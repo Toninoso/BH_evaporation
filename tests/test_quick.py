@@ -1,12 +1,13 @@
 """Quick tests. The full comparison with all stored values is   python -m BH_evaporation.selftest"""
 import csv
+import warnings
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 import BH_evaporation as bh
-from BH_evaporation import evaporation, fast, kerr, kerr_life, kerr_mass, kerr_proca, native, physical, selftest, sums
+from BH_evaporation import evaporation, fast, hadrons, kerr, kerr_life, kerr_mass, kerr_proca, native, physical, selftest, sums
 
 DATA = Path(bh.__file__).parent / "data"
 
@@ -119,3 +120,12 @@ def test_selftest_notices_nan(monkeypatch):
     found = [selftest._worst([0.0, np.nan, 1.0]), selftest._table_error(), selftest._proca_table_error(), selftest._amplification_error(),
              selftest._losses_error(selftest._read("kerr_losses.csv")), selftest._fast_error(selftest._read("reference_random.csv")[:20])]
     assert np.isnan(found).all()
+
+
+def test_too_hot_for_the_photon_table():
+    """The table ends at 1000 GeV: a warning for a hole of 1057 GeV, none for one of 20 GeV."""
+    with pytest.warns(UserWarning, match="too hot"):
+        hadrons.jet_photons(1e7, ("up",))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        hadrons.jet_photons(physical.temperature(1.0)/20, ("up",))

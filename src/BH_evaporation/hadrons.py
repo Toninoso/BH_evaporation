@@ -2,6 +2,7 @@
 
 The table holds photons and muons per particle, (5937). Needs the Python package pythia8mc to make it, not to read it.
 """
+import warnings
 from functools import lru_cache
 from pathlib import Path
 
@@ -164,8 +165,22 @@ def _muon_matrix():
     return matrix
 
 
+def lost_share(M):
+    """Share of the power in light quarks that they carry above the last energy of the table (1000 GeV). Their photons are missing."""
+    from .physical import temperature
+    from .sums import power
+    return float(power(0.5, 0.0, ENERGIES[-1]/temperature(M)/(4*np.pi))/power(0.5))
+
+
 def jet_photons(M, names=JETS, high=1e99):
-    """Photons per second per GeV at MIDDLE from these particles, from the muons in their jets, and the square of the statistical error."""
+    """Photons per second per GeV at MIDDLE from these particles, from the muons in their jets, and the square of the statistical error.
+
+    The table ends at 1000 GeV. A warning appears when particles above that carry more than 0.1% of the power, from about kT = 75 GeV on.
+    """
+    lost = lost_share(M) if high > ENERGIES[-1] else 0.0
+    if not lost <= 1e-3:
+        warnings.warn(f"this hole is too hot for the table: {100*lost:.1f}% of the power in quarks is above 1000 GeV, and its photons are missing",
+                      stacklevel=2)
     photons, square, muons = np.zeros(len(MIDDLE)), np.zeros(len(MIDDLE)), np.zeros(len(MIDDLE))
     for name in names:
         part, error = fold(name, M, high=high)
@@ -175,10 +190,13 @@ def jet_photons(M, names=JETS, high=1e99):
 
 
 def hot_photons(M):
-    """All photons of a hole with quarks and gluons, per second per GeV at the energies MIDDLE: (dictionary of sources, statistical error)."""
+    """All photons of a hole with quarks and gluons, per second per GeV at the energies MIDDLE: (dictionary of sources, statistical error).
+
+    Not for holes hotter than about kT = 75 GeV: photons are missing there, almost all of them at 1000 GeV. See `jet_photons` for the warning.
+    """
     from . import decays
     jets, muons, square = jet_photons(M)
-    heavy, more, error = jet_photons(M, ("tau", "W", "Z", "Higgs"))
+    heavy, more, error = jet_photons(M, ("tau", "W", "Z", "Higgs"), ENERGIES[-1])     # the end of the table: no second warning
     return {"direct": decays.direct_photons(M, MIDDLE), "quarks and gluons": jets, "tau, W, Z, Higgs": heavy,
             "decay of muons": muons + more + decays.decay_photons("muon", M, MIDDLE, decays.muon_at_rest, decays.MUON_END),
             "creation of e and mu": decays.charge_photons("electron", M, MIDDLE) + decays.charge_photons("muon", M, MIDDLE)}, np.sqrt(square + error)
