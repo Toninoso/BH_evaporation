@@ -357,7 +357,28 @@ Equation (5848) gives the time a hole needs to shrink from its first mass $M_0$ 
 \tag{5851}
 ```
 
-Where $\alpha$ jumps, as in (5852) below, the integral is split at the jump.
+Where $\alpha$ jumps, as in (5852) below, the integral is split at the mass $M_s$ of the jump:
+
+```math
+\tau(M_0)=\frac{G^2}{\hbar c^4}\left(\int_0^{M_s}\frac{M^2}{\alpha(M)}\,dM+\int_{M_s}^{M_0}\frac{M^2}{\alpha(M)}\,dM\right).
+\tag{6035}
+```
+
+Two results are stored as fixed tests of the whole package. With `alpha`, a hole of $10^7$ kg lives for
+
+```math
+\tau(10^7\,{\rm kg})=397.342060\ {\rm s},
+\tag{6037}
+```
+
+and with `alpha_realistic` (5852) the hole that ends today, after 13.786 billion years, began with
+
+```math
+M_*=5.226292\times10^{11}\ {\rm kg}.
+\tag{6038}
+```
+
+The digits are for testing the code. Nature is known less well: the age of the universe alone moves $M_*$ by 0.05%.
 
 ### Pions instead of quarks
 
@@ -903,6 +924,13 @@ A quark carries colour, but the final particles have none. So we simulate a **pa
 
 We do this for $u,d,s,c,b,t$, gluons, $\tau$, W, Z and Higgs, at energies from 1 to 1000 GeV.
 
+The gluons are solved with their mass, with 8 colours and the odd and even waves of (5907) as the two directions of spin:
+
+```math
+\frac{d^2N_g}{dt\,dE}=\frac{8}{2\pi\hbar}\,\frac1{e^{4\pi x}-1}\sum_{\ell\ge1}(2\ell+1)\left[\Gamma_{\rm odd}(x,\mu,\ell)+\Gamma_{\rm even}(x,\mu,\ell)\right],\qquad E>m_gc^2 .
+\tag{6036}
+```
+
 ```math
 \frac{dN_\gamma}{dE_\gamma\,dt}=\sum_i\int\frac{dN_i}{dE\,dt}\,\frac1{E_\gamma}\frac{dn_i}{d\ln E_\gamma}(E_\gamma;E)\,dE .
 \tag{5938}
@@ -1083,6 +1111,15 @@ $L_x$ is the ordinary $5\times5$ matrix of spin 2. Every common eigenvector is o
 M_1S=U\,S,\qquad M_2S=\nu\,S .
 \tag{6000}
 ```
+
+The waves are numbered by falling $\nu$, for spin 3/2 too. Without rotation all waves of one $\ell$ have the same $\nu$ (for spin 2),
+
+```math
+a_*=0:\qquad\nu=-\ell(\ell+1),
+\tag{6033}
+```
+
+and then they are numbered by rising $U$ (spin 3/2: rising $u$).
 
 ### Spin 2 with mass: the radial part
 

@@ -244,6 +244,63 @@ def _charged_w_errors():
             ("W with charge, stored emission", float(abs(energy/stored["energy_percent"] - 1)), 1e-4)]
 
 
+def _jump_error():
+    """The same for an alpha that jumps at kT = 0.2 GeV, (6035), for holes that start just above the jump and far above it."""
+    jump, worst = temperature(1.0)/0.2, 0.0
+    for largest in (0.999*jump, 1.001*jump, 1.01*jump, 1e12):
+        M, tau = evaporation.lifetimes(lambda M: np.where(M < jump, 1e-4, 3e-4), largest)
+        low = min(largest, jump)
+        worst = _worst([worst, abs(tau[-1]*3*evaporation.RATE/((low**3 - 1)/1e-4 + (largest**3 - low**3)/3e-4) - 1)])
+    return worst
+
+
+def _order_error():
+    """Heavy waves without rotation must be numbered by rising u, (6033): the largest step in the wrong direction."""
+    from . import kerr_gravitino, kerr_massive_graviton
+    worst = 0.0
+    for module, m in ((kerr_gravitino, 0.5), (kerr_gravitino, 2.5), (kerr_massive_graviton, 0), (kerr_massive_graviton, 3)):
+        u, nu = module.separations(np.array([0.4, 0.9]), 0.1, 0.0, m, 10)
+        same = abs(np.diff(nu)) < 1e-9
+        worst = _worst([worst, *np.maximum(-np.diff(u), 0)[same]])
+    return worst
+
+
+def _rule_errors():
+    """One set of rules: the functions use "all" unless told otherwise, and the gluons of hadrons.py have the power of gluon.py."""
+    import warnings
+
+    from . import gluon
+    M, worst = 3e10, 0.0
+    same = _worst([abs(evaporation.alpha(M)/evaporation.alpha(M, "all") - 1), abs(evaporation.alpha_realistic(M)/evaporation.alpha_realistic(M, "all") - 1),
+                   *abs(kerr_life.total_losses(M, 0.5)/kerr_life.total_losses(M, 0.5, "all") - 1)])
+    t, w = np.polynomial.legendre.leggauss(300)
+    for kT in (0.21, 1.0):                                 # (6036) times E, summed over the energies, in GeV per second
+        M, m = temperature(1.0)/kT, gluon.MASS
+        end = np.log(1 + 44*kT/m)
+        E = m*np.exp(end*(t + 1)/2)
+        have = np.sum(w*end/2*E*E*hadrons.emitted("gluon", M, E))
+        want = float(gluon.power(m/kT))*evaporation.RATE/M**2*299792458.0**2/1.602176634e-10
+        worst = _worst([worst, abs(have/want - 1)])
+    with warnings.catch_warnings(record=True) as found:
+        warnings.simplefilter("always")
+        hadrons.jet_photons(1e7, ("up",))
+        hot = len(found)
+        hadrons.jet_photons(temperature(1.0)/20, ("up",))
+    return [("rules, the same everywhere", same, 0.0), ("rules, power of the gluons", worst, 1e-5),
+            ("rules, warning for hot holes", float(abs(hot - 1) + len(found) - hot), 0.0)]
+
+
+def _benchmark_errors():
+    """Two results of the whole package, (6037) and (6038), against the stored numbers."""
+    from scipy.interpolate import PchipInterpolator
+    life = evaporation.lifetimes(evaporation.alpha, 1e7)[1][-1]
+    M, tau = evaporation.lifetimes(evaporation.alpha_realistic, 2e12)
+    age = 4.350506727646e17                                # seconds: 13.79 billion years
+    today = np.exp(PchipInterpolator(np.log(tau[1:]), np.log(M[1:]))(np.log(age)))
+    return [("benchmark, life of 1e10 g", float(abs(life/397.342060373 - 1)), 1e-7),
+            ("benchmark, mass that ends today", float(abs(today/5.22629204835e11 - 1)), 1e-7)]
+
+
 def _losses_error(rows):
     """Losses of rotating holes against the stored values, for moderate rotation."""
     rows = [r for r in rows if 0.1 < float(r["spin_a"]) < 0.6]
@@ -304,12 +361,15 @@ def run():
         ("W and Z, rotating, precise", turning_precise, 1e-11),
         ("W and Z, published values (%)", _amplification_error(), 0.051),
         ("W and Z, stored losses", _proca_table_error(), 1e-4)]
-    checks += _photon_errors() + _missing_errors() + _charged_w_errors()
+    checks += [("order of heavy waves, no rotation", _order_error(), 1e-9),
+               ("a failed calculation is noticed", 0.0 if np.isnan(_worst([0.0, np.nan, 1.0])) else 1.0, 0.0)]
+    checks += _photon_errors() + _missing_errors() + _charged_w_errors() + _rule_errors() + _benchmark_errors()
     if native.available():
         checks.append((f"C++, {len(new)} random values", _native_error(new), LIMIT_FAST))
     else:
         print("  skip  C++ solver: no compiler found, fast.py is used instead")
     checks += [("power curves, 8 values", _curve_error(), LIMIT_FAST), ("lifetime integral", _lifetime_error(), 1e-12),
+               ("lifetime integral with a jump", _jump_error(), 1e-9),
                ("lives, all with mass, no rotation", _full_life_error(), 2e-3), ("lives from the table, no rotation", _life_error(), 2e-3)]
     good = True
     for name, value, limit in checks:

@@ -83,25 +83,24 @@ JETS = ("down", "up", "strange", "charm", "bottom", "top", "gluon")
 
 
 def emitted(name, M, E):
-    """Particles of evaporation.PARTICLES per second per GeV, all spin states. W and Z are solved with their mass, the gluon has the shortcut."""
+    """Particles of evaporation.PARTICLES per second per GeV, all spin states. W, Z and the gluon are solved with their mass, (6036)."""
     from . import proca
     from .evaporation import PARTICLES
     from .physical import HBAR, HBAR_C, emission_rate, radius
     from .sums import occupation
     spin, states, m = PARTICLES[name]
-    if name == "gluon":
-        return states*emission_rate(spin, M, E, 0.0)*(E > m)
     if spin != 1 or m == 0:
         return states*emission_rate(spin, M, E, m)
-    scale = radius(M)/HBAR_C
-    x, mu = scale*np.asarray(E), scale*m
-    total, active, ell = np.zeros(len(x)), np.ones(len(x), bool), 0
+    scale, E, kinds = radius(M)/HBAR_C, np.asarray(E, float), (0, 1) if name == "gluon" else (0, 1, 2)     # the gluon has only two directions of spin
+    mu = scale*m
+    x = np.maximum(scale*E, mu*(1 + 1e-7))                 # Gamma hardly changes in the last ten-millionth above the threshold
+    total, active, ell = np.zeros(len(x)), E > m, int(len(kinds) == 2)
     while active.any():
-        term = sum((2*ell + 1)*proca.transmission(kind, x[active], mu, ell) for kind in range(3) if kind == 2 or ell > 0)
+        term = sum((2*ell + 1)*proca.transmission(kind, x[active], mu, ell) for kind in kinds if kind == 2 or ell > 0)
         total[active] += term
         active[active] = (term > 1e-10*total[active]) | (ell <= 3*x[active] + 2)
         ell += 1
-    return states/3*occupation(1, x)*total/(2*np.pi*HBAR)
+    return states/len(kinds)*occupation(1, x)*total/(2*np.pi*HBAR)
 
 
 @lru_cache(maxsize=None)

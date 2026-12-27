@@ -132,3 +132,9 @@ def test_too_hot_for_the_photon_table():
     for kT in (0.2, 1, 5, 20):
         assert hadrons.lost_share(physical.temperature(1.0)/kT) == 0
     assert hadrons.lost_share(1e7) == pytest.approx(0.99834, rel=1e-4)
+
+
+def test_benchmarks():
+    """The life of a hole of 1e7 kg and the first mass of the hole that ends today, (6037) and (6038)."""
+    for name, error, limit in selftest._benchmark_errors():
+        assert error < limit, name
